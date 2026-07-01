@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SprintBoard — Task Manager</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F0EEF8;
+    --surface: #FFFFFF;
+    --surface2: #F7F6FC;
+    --border: #E4E1F0;
+    --text: #1A1730;
+    --text-muted: #8A87A0;
+    --accent: #6B5CE7;
+    --accent-soft: #EEEBff;
+    --radius: 14px;
+    --shadow: 0 2px 12px rgba(80,60,180,.07);
+    --shadow-lg: 0 8px 30px rgba(80,60,180,.12);
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+
+  /* ── TOPNAV ── */
+  .topnav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 58px; position: sticky; top: 0; z-index: 100;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, #6B5CE7, #A78BFA);
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  .brand-name { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700; }
+  .nav-right { display: flex; align-items: center; gap: 14px; }
+  .nav-badge {
+    background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700;
+    padding: 4px 10px; border-radius: 100px;
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #FF6B9D, #6B5CE7);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff;
+  }
+
+  /* ── LAYOUT ── */
+  .page { max-width: 1280px; margin: 0 auto; padding: 28px 24px 60px; }
+
+  .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 14px; }
+  .page-title { font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .page-sub { font-size: 13px; color: var(--text-muted); }
+
+  /* ── ADD FORM ── */
+  .add-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+  .form-title { font-size: 13px; font-weight: 700; margin-bottom: 14px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .form-row input[type=text] {
+    flex: 1; min-width: 180px;
+    padding: 10px 14px; border: 1px solid var(--border); border-radius: 9px;
+    font-size: 14px; font-family: inherit; outline: none; background: var(--surface2);
+    color: var(--text); transition: border-color .15s ease;
+  }
+  .form-row input[type=text]:focus { border-color: var(--accent); background: #fff; }
+  .form-select {
+    padding: 10px 14px; border: 1px solid var(--border); border-radius: 9px;
+    font-size: 13px; font-family: inherit; outline: none; background: var(--surface2);
+    color: var(--text); cursor: pointer; min-width: 130px;
+  }
+  .form-select:focus { border-color: var(--accent); }
+  .add-btn {
+    padding: 10px 22px; background: var(--accent); color: #fff; border: none;
+    border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: transform .15s ease, opacity .15s ease; white-space: nowrap;
+  }
+  .add-btn:hover { opacity: .9; transform: translateY(-1px); }
+  .add-btn:active { transform: scale(.97); }
+  .add-btn:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; transform: none; }
+
+  /* ── STATS ROW ── */
+  .stats-row { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+  .stat-pill {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 100px;
+    padding: 8px 16px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 8px;
+    box-shadow: var(--shadow);
+  }
+  .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* ── BOARD ── */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .board { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 580px) { .board { grid-template-columns: 1fr; } }
+
+  /* ── COLUMN ── */
+  .column {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    min-height: 300px;
+    transition: background .15s ease;
+  }
+  .column.drag-over { background: #EEEAFF; border-color: var(--accent); }
+
+  .col-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .col-label { display: flex; align-items: center; gap: 8px; }
+  .col-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .col-name { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .col-count {
+    background: var(--border); color: var(--text-muted);
+    font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 100px;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    cursor: grab;
+    transition: box-shadow .18s ease, transform .12s ease;
+    animation: cardIn .3s cubic-bezier(.2,.8,.3,1) forwards;
+    position: relative;
+    border-left: 3px solid transparent;
+  }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+  .card:active { cursor: grabbing; }
+  .card.dragging { opacity: .35; transform: scale(.98); }
+  .card.priority-high { border-left-color: #E05252; }
+  .card.priority-medium { border-left-color: #F0A030; }
+  .card.priority-low { border-left-color: #3BB273; }
+
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+  .card-title { font-size: 14px; font-weight: 600; line-height: 1.4; flex: 1; }
+  .card-del { background: none; border: none; color: #CCC; cursor: pointer; font-size: 16px; padding: 0 2px; line-height: 1; transition: color .15s ease; }
+  .card-del:hover { color: #E05252; }
+
+  .card-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .priority-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    padding: 3px 9px; border-radius: 100px;
+  }
+  .priority-badge.high { background: #FDEAEA; color: #C0392B; }
+  .priority-badge.medium { background: #FEF3E2; color: #C77B14; }
+  .priority-badge.low { background: #E8F6EC; color: #1C8A3E; }
+
+  .col-tag {
+    font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+    background: var(--accent-soft); color: var(--accent); text-transform: uppercase; letter-spacing: .04em;
+  }
+  .card-date { font-size: 10px; color: var(--text-muted); }
+
+  .empty-col { text-align: center; padding: 28px 12px; color: var(--text-muted); font-size: 12px; }
+  .empty-col .empty-icon { font-size: 22px; margin-bottom: 8px; }
+
+  /* ── FILTER ROW ── */
+  .filter-row { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+  .filter-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .filter-chip {
+    font-size: 12px; padding: 6px 14px; border-radius: 100px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-muted); cursor: pointer; transition: all .15s ease;
+  }
+  .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* ── MOBILE STACK VIEW ── */
+  @media (max-width: 580px) {
+    .topnav { padding: 0 16px; }
+    .page { padding: 18px 14px 60px; }
+    .form-row { flex-direction: column; }
+    .form-row input[type=text], .form-select, .add-btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+const COLUMNS = [
+  { key: "todo",       label: "To Do",       color: "#9B87F5" },
+  { key: "inprogress", label: "In Progress",  color: "#F0A030" },
+  { key: "done",       label: "Done",         color: "#3BB273" },
+];
+
+const PRIORITIES = [
+  { key: "high",   label: "High",   color: "#E05252" },
+  { key: "medium", label: "Medium", color: "#F0A030" },
+  { key: "low",    label: "Low",    color: "#3BB273" },
+];
+
+const seed = [
+  { id: 1, title: "Set up TYPO3 extension scaffold",     col: "todo",       priority: "high",   created: "Jul 1" },
+  { id: 2, title: "Design login screen Figma mockup",    col: "todo",       priority: "medium", created: "Jul 1" },
+  { id: 3, title: "Write unit tests for booking form",   col: "todo",       priority: "low",    created: "Jul 1" },
+  { id: 4, title: "Implement responsive nav bar",        col: "inprogress", priority: "high",   created: "Jun 30" },
+  { id: 5, title: "Fix cross-browser flexbox bug",       col: "inprogress", priority: "medium", created: "Jun 30" },
+  { id: 6, title: "Code review: PR #42 — auth flow",    col: "done",       priority: "high",   created: "Jun 29" },
+  { id: 7, title: "Deploy staging build to server",      col: "done",       priority: "low",    created: "Jun 29" },
+];
+
+function App() {
+  const [tasks, setTasks]         = useState(seed);
+  const [title, setTitle]         = useState("");
+  const [priority, setPriority]   = useState("medium");
+  const [column, setColumn]       = useState("todo");
+  const [draggingId, setDragging] = useState(null);
+  const [overCol, setOverCol]     = useState(null);
+  const [filterPri, setFilterPri] = useState("all");
+
+  function addTask() {
+    if (!title.trim()) return;
+    const now = new Date();
+    const dateStr = now.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    setTasks(prev => [{
+      id: Date.now(), title: title.trim(),
+      col: column, priority, created: dateStr
+    }, ...prev]);
+    setTitle("");
+  }
+
+  function deleteTask(id) { setTasks(prev => prev.filter(t => t.id !== id)); }
+
+  function drop(colKey) {
+    if (!draggingId) return;
+    setTasks(prev => prev.map(t => t.id === draggingId ? { ...t, col: colKey } : t));
+    setDragging(null); setOverCol(null);
+  }
+
+  const filtered = useMemo(() =>
+    filterPri === "all" ? tasks : tasks.filter(t => t.priority === filterPri),
+    [tasks, filterPri]
+  );
+
+  const counts = useMemo(() => {
+    const c = {};
+    COLUMNS.forEach(col => { c[col.key] = filtered.filter(t => t.col === col.key).length; });
+    return c;
+  }, [filtered]);
+
+  // derived directly from tasks — recomputes instantly on every add/delete/move
+  const priorityStats = useMemo(() => {
+    const stats = { high: 0, medium: 0, low: 0 };
+    tasks.forEach(t => { if (stats[t.priority] !== undefined) stats[t.priority]++; });
+    return stats;
+  }, [tasks]);
+
+  const doneCount = useMemo(() => tasks.filter(t => t.col === "done").length, [tasks]);
+  const totalByPriority = (key) => priorityStats[key];
+
+  return (
+    <React.Fragment>
+      <nav className="topnav">
+        <div className="brand">
+          <div className="brand-mark">⚡</div>
+          <span className="brand-name">SprintBoard</span>
+        </div>
+        <div className="nav-right">
+          <span className="nav-badge">{tasks.length} tasks</span>
+          <div className="avatar">AB</div>
+        </div>
+      </nav>
+
+      <div className="page">
+
+        <div className="page-header">
+          <div>
+            <div className="page-title">Current Sprint</div>
+            <div className="page-sub">Drag cards between columns · Add tasks below · Filter by priority</div>
+          </div>
+        </div>
+
+        {/* ADD FORM */}
+        <div className="add-form">
+          <div className="form-title">Add new task</div>
+          <div className="form-row">
+            <input
+              type="text"
+              placeholder="Task title..."
+              value={title}
+              onChange={e => setTitle(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && addTask()}
+            />
+            <select className="form-select" value={priority} onChange={e => setPriority(e.target.value)}>
+              <option value="high">🔴 High priority</option>
+              <option value="medium">🟡 Medium priority</option>
+              <option value="low">🟢 Low priority</option>
+            </select>
+            <select className="form-select" value={column} onChange={e => setColumn(e.target.value)}>
+              {COLUMNS.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
+            </select>
+            <button className="add-btn" onClick={addTask} disabled={!title.trim()}>+ Add task</button>
+          </div>
+        </div>
+
+        {/* STATS */}
+        <div className="stats-row">
+          {PRIORITIES.map(p => (
+            <div key={p.key} className="stat-pill">
+              <span className="stat-dot" style={{ background: p.color }}></span>
+              {p.label}: <strong>{totalByPriority(p.key)}</strong>
+            </div>
+          ))}
+          <div className="stat-pill">
+            ✅ Done: <strong>{doneCount}</strong> / {tasks.length}
+          </div>
+        </div>
+
+        {/* FILTER */}
+        <div className="filter-row">
+          <span className="filter-label">Filter:</span>
+          {["all", "high", "medium", "low"].map(key => (
+            <span
+              key={key}
+              className={"filter-chip" + (filterPri === key ? " active" : "")}
+              onClick={() => setFilterPri(key)}
+            >
+              {key === "all" ? "All tasks" : key.charAt(0).toUpperCase() + key.slice(1)}
+            </span>
+          ))}
+        </div>
+
+        {/* BOARD */}
+        <div className="board">
+          {COLUMNS.map(col => {
+            const colTasks = filtered.filter(t => t.col === col.key);
+            return (
+              <div
+                key={col.key}
+                className={"column" + (overCol === col.key ? " drag-over" : "")}
+                onDragOver={e => { e.preventDefault(); setOverCol(col.key); }}
+                onDragLeave={() => setOverCol(null)}
+                onDrop={() => drop(col.key)}
+              >
+                <div className="col-head">
+                  <div className="col-label">
+                    <span className="col-dot" style={{ background: col.color }}></span>
+                    <span className="col-name" style={{ color: col.color }}>{col.label}</span>
+                  </div>
+                  <span className="col-count">{counts[col.key]}</span>
+                </div>
+
+                {colTasks.length === 0 && (
+                  <div className="empty-col">
+                    <div className="empty-icon">📭</div>
+                    Drop tasks here
+                  </div>
+                )}
+
+                {colTasks.map(task => (
+                  <div
+                    key={task.id}
+                    className={"card priority-" + task.priority + (draggingId === task.id ? " dragging" : "")}
+                    draggable
+                    onDragStart={() => setDragging(task.id)}
+                    onDragEnd={() => { setDragging(null); setOverCol(null); }}
+                  >
+                    <div className="card-top">
+                      <span className="card-title">{task.title}</span>
+                      <button className="card-del" onClick={() => deleteTask(task.id)} aria-label="Delete">×</button>
+                    </div>
+                    <div className="card-foot">
+                      <span className={"priority-badge " + task.priority}>
+                        {task.priority === "high" ? "↑" : task.priority === "medium" ? "→" : "↓"} {task.priority}
+                      </span>
+                      <span className="card-date">{task.created}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+
+      </div>
+    </React.Fragment>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
